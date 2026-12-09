@@ -1,0 +1,29 @@
+[Unit]
+Description=VuIO DLNA Media Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{ vuio_user }}
+Group={{ vuio_group }}
+ExecStart={{ vuio_bin }} --config {{ vuio_config_toml }}
+Restart=on-failure
+RestartSec=5
+WorkingDirectory={{ vuio_data_dir }}
+StateDirectory=vuio
+StateDirectoryMode=0750
+ReadOnlyPaths={{ vuio_media_directories | map(attribute='path') | join(' ') }}
+ReadWritePaths={{ vuio_data_dir }}
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

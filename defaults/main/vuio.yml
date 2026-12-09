@@ -1,0 +1,121 @@
+---
+
+want_vuio: no
+
+
+vuio_app_name: vuio
+vuio_app_dir: "/app/{{ vuio_app_name }}"
+
+# vuio_server_name: "VUIO {{ ansible_facts.hostname }}"
+vuio_service_name: "{{ vuio_app_name }}"
+
+vuio_conf_dir: "{{ vuio_app_dir }}/conf"
+vuio_config_toml: "{{ vuio_conf_dir }}/config.toml"
+vuio_bin_dir: "{{ vuio_app_dir }}/bin"
+vuio_bin: "{{ vuio_bin_dir }}/vuio"
+vuio_tmp_dir: "{{ vuio_app_dir }}/tmp"
+vuio_data_dir: "{{ vuio_app_dir }}/data"
+vuio_database: "{{ vuio_data_dir }}/media.redb"
+vuio_admin_token_file: "{{ vuio_conf_dir }}/admin.token"
+
+vuio_user: vuio
+vuio_uid: 3126
+vuio_group: "{{ vuio_user }}"
+vuio_gid: "{{ vuio_uid }}"
+vuio_homedir: "/home/{{ vuio_user }}"
+
+vuio_users:
+  - name: "{{ vuio_user }}"
+    comment: "{{ vuio_user }}"
+    group: "{{ vuio_group }}"
+    home: "{{ vuio_homedir }}"
+    shell: /usr/sbin/nologin
+    create_home: no
+    uid: "{{ vuio_uid }}"
+    password: '*'
+
+vuio_groups:
+  - name: "{{ vuio_group }}"
+    gid: "{{ vuio_gid }}"
+
+
+vuio_directories:
+  - path: "{{ vuio_app_dir }}"
+    owner: "root"
+    group: "{{ vuio_group }}"
+    mode: "0750"
+  - path: "{{ vuio_conf_dir }}"
+    owner: "root"
+    group: "{{ vuio_group }}"
+    mode: "0750"
+  - path: "{{ vuio_bin_dir }}"
+    owner: "root"
+    group: "{{ vuio_group }}"
+    mode: "0750"
+  - path: "{{ vuio_data_dir }}"
+    owner: "{{ vuio_user }}"
+    group: "{{ vuio_group }}"
+    mode: "0750"
+
+
+vuio_github_repo: vuiodev/vuio
+vuio_github_api_url: "https://api.github.com/repos/{{ vuio_github_repo }}/releases/latest"
+vuio_github_archive: "vuio-{{ ansible_facts.system | lower }}-{{ ansible_facts.architecture }}.tar.gz"
+vuio_github_download_vuio_base_url: "https://github.com/{{ vuio_github_repo }}/releases/download/v{{ vuio_version }}/"
+vuio_github_download_vuio_url: "{{ vuio_github_download_vuio_base_url }}/{{ vuio_github_archive }}"
+
+
+vuio_systemd_service_file: "{{ systemd_system_dir }}/{{ vuio_service_name }}.service"
+
+vuio_conf_audio_extensions:
+  - mp3
+  - flac
+  - wav
+  - aac
+  - ogg
+  - m4a
+  - opus
+vuio_conf_video_extensions:
+  - mp4
+  - mkv
+  - avi
+  - mov
+  - wmv
+  - webm
+vuio_conf_image_extensions:
+  - jpg
+  - jpeg
+  - png
+  - gif
+  - bmp
+  - webp
+vuio_conf_all_extensions: "{{ (vuio_conf_audio_extensions + vuio_conf_video_extensions + vuio_conf_image_extensions) | list }}"
+
+vuio_conf_default_exclude_patterns:
+  - "*.tmp"
+  - ".*"
+
+vuio_conf_server_interface: "0.0.0.0"
+vuio_conf_server_name: "VuIO.{{ ansible_facts.hostname }}"
+vuio_conf_server_port: 8081
+vuio_conf_network_interface_selection: Auto
+vuio_conf_network_multicast_ttl: 4
+vuio_conf_network_announce_interval_seconds: 180
+vuio_conf_media_scan_on_startup: yes
+vuio_conf_media_watch_for_changes: yes
+vuio_conf_media_cleanup_deleted_files: yes
+vuio_conf_media_scan_playlists: yes
+vuio_conf_media_supported_extensions: "{{ vuio_conf_all_extensions }}"
+vuio_conf_database_vacuum_on_startup: no
+vuio_conf_database_backup_enabled: yes
+vuio_conf_management_enabled: yes
+vuio_conf_management_token_file:
+vuio_conf_management_session_ttl_hours: 12
+vuio_conf_management_allowed_networks: []
+
+
+
+
+root_group: root
+
+systemd_system_dir: /etc/systemd/system

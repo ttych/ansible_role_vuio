@@ -1,0 +1,142 @@
+---
+
+- name: vuio version
+  when: vuio_version is not defined or vuio_version == ""
+  block:
+
+    - name: get latest vuio version from GitHub API
+      ansible.builtin.uri:
+        url: "{{ vuio_github_api_url }}"
+        return_content: yes
+      register: t_vuio_github_latest_release
+      changed_when: no
+
+    - name: extract latest vuio version
+      ansible.builtin.set_fact:
+        vuio_version: "{{ (t_vuio_github_latest_release.content | from_json).tag_name | replace('v', '') }}"
+
+- name: display version
+  ansible.builtin.debug:
+    msg: "vuio_version is {{ vuio_version }}"
+
+
+- ansible.builtin.include_tasks: _accounts.yml
+  vars:
+    _accounts_groups: "{{ vuio_groups }}"
+    _accounts_users: "{{ vuio_users }}"
+
+- ansible.builtin.include_tasks: _workspace.yml
+  vars:
+    _workspace_fs: "{{ vuio_app_dir }}"
+    _workspace_directories: "{{ vuio_directories }}"
+
+
+- name: stat current bin
+  ansible.builtin.stat:
+    path: "{{ vuio_bin }}"
+  register: t_vuio_bin_current
+
+- name: get current bin version
+  when: t_vuio_bin_current.stat.exists
+  ansible.builtin.shell:
+    cmd: "{{ vuio_bin }} --version | sed -n 's/.* \\([0-9]\\+\\.[0-9]\\+\\.[0-9]\\+\\)$/\\1/p'"
+  changed_when: no
+  register: t_vuio_bin_current_version
+
+- name: install bin
+  when: not t_vuio_bin_current.stat.exists or t_vuio_bin_current_version.stdout != vuio_version
+  block:
+
+    - name: set tmp directory
+      ansible.builtin.file:
+        path: "{{ vuio_tmp_dir }}"
+        state: directory
+        owner: "root"
+        group: "{{ root_group }}"
+        mode: "0700"
+
+    - name: download archive
+      ansible.builtin.get_url:
+        url: "{{ vuio_github_download_vuio_url }}"
+        dest: "{{ vuio_tmp_dir }}/{{ vuio_github_archive }}"
+        owner: "root"
+        group: "{{ root_group }}"
+        mode: "0640"
+
+    - name: extract archive
+      ansible.builtin.unarchive:
+        src: "{{ vuio_tmp_dir }}/{{ vuio_github_archive }}"
+        dest: "{{ vuio_bin_dir }}"
+        remote_src: yes
+        include:
+          - vuio
+        creates: "{{ vuio_bin }}"
+      register: t_vuio_bin_install
+
+    - name: bin permission
+      ansible.builtin.file:
+        path: "{{ vuio_bin }}"
+        owner: "root"
+        group: "{{ vuio_group }}"
+        mode: "0750"
+
+    - name: clean up temporary files
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ vuio_tmp_dir }}"
+
+
+- name: vuio config.toml
+  ansible.builtin.template:
+    src: conf/config.toml
+    dest: "{{ vuio_config_toml }}"
+    owner: "{{ vuio_user }}"
+    group: "{{ vuio_group }}"
+    mode: "0640"
+  register: t_vuio_config_toml
+
+
+- name: admin token file
+  when: (vuio_admin_token | default('')) | length > 0
+  ansible.builtin.copy:
+    content: "{{ vuio_admin_token }}"
+    dest: "{{ vuio_admin_token_file }}"
+    owner: "{{ vuio_user }}"
+    group: "{{ vuio_group }}"
+    mode: "0600"
+
+
+- name: systemd service
+  when: ansible_facts.service_mgr == 'systemd'
+  block:
+
+    - name: deploy vuio service
+      ansible.builtin.template:
+        src: systemd/vuio.service
+        dest: "{{ vuio_systemd_service_file }}"
+        owner: root
+        group: "{{ root_group }}"
+        mode: '0644'
+      register: t_vuio_service_file
+
+- name: enable service
+  ansible.builtin.service:
+    name: "{{ vuio_service_name }}"
+    enabled: yes
+    daemon_reload: yes
+
+- name: start service
+  ansible.builtin.service:
+    name: "{{ vuio_service_name }}"
+    state: started
+  register: t_vuio_service_state
+
+- name: restart service on change
+  ansible.builtin.service:
+    name: "{{ vuio_service_name }}"
+    state: restarted
+  when:
+    - not t_vuio_service_state.changed
+    - t_vuio_service_file.changed or t_vuio_bin_install.changed or t_vuio_config_toml.changed

@@ -1,0 +1,14 @@
+---
+
+- name: vuio dlna server
+  when: want_vuio
+  block:
+
+    - ansible.builtin.include_tasks: _context.yml
+
+    - ansible.builtin.include_tasks: vuio.yml
+
+
+- name: set has_vuio
+  ansible.builtin.set_fact:
+    has_vuio: "{{ want_vuio }}"

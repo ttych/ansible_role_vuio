@@ -1,0 +1,41 @@
+[server]
+port = {{ vuio_conf_server_port  }}
+name = "{{ vuio_conf_server_name }}"
+uuid = "{{ vuio_conf_server_uuid }}"
+interface = "{{ vuio_conf_server_interface }}"
+
+[network]
+interface_selection = "{{ vuio_conf_network_interface_selection }}"
+multicast_ttl = {{ vuio_conf_network_multicast_ttl }}
+announce_interval_seconds = {{ vuio_conf_network_announce_interval_seconds }}
+
+[media]
+scan_on_startup = {{ vuio_conf_media_scan_on_startup | ternary('true', 'false') }}
+watch_for_changes = {{ vuio_conf_media_watch_for_changes | ternary('true', 'false') }}
+cleanup_deleted_files = {{ vuio_conf_media_cleanup_deleted_files | ternary('true', 'false') }}
+scan_playlists = {{ vuio_conf_media_scan_playlists | ternary('true', 'false') }}
+supported_extensions = {{ vuio_conf_media_supported_extensions | to_json }}
+
+{% for dir in vuio_media_directories %}
+[[media.directories]]
+path = "{{ dir.path }}"
+recursive = {{ dir.recursive | d(true) | ternary('true', 'false') }}
+extensions = {{ dir.extensions | d(vuio_conf_all_extensions) | to_json }}
+exclude_patterns = {{ dir.extensions | d(vuio_conf_default_exclude_patterns) | to_json }}
+validation_mode = "{{ dir.validation_mode | d('Warn') }}"
+
+{% endfor %}
+[database]
+path = "{{ vuio_database }}"
+vacuum_on_startup = {{ vuio_conf_database_vacuum_on_startup | ternary('true', 'false') }}
+backup_enabled = {{ vuio_conf_database_backup_enabled | ternary('true', 'false') }}
+
+[management]
+enabled = {{ vuio_conf_management_enabled | ternary('true', 'false') }}
+{% if (vuio_admin_token | default('')) | length > 0 %}
+token_file = "{{ vuio_admin_token_file }}"
+{% endif %}
+session_ttl_hours = {{ vuio_conf_management_session_ttl_hours }}
+{% if vuio_conf_management_allowed_networks | length > 0 %}
+allowed_networks = {{ vuio_conf_management_allowed_networks | to_json }}
+{% endif %}
