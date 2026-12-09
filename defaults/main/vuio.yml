@@ -17,6 +17,8 @@ vuio_tmp_dir: "{{ vuio_app_dir }}/tmp"
 vuio_data_dir: "{{ vuio_app_dir }}/data"
 vuio_database: "{{ vuio_data_dir }}/media.redb"
 vuio_admin_token_file: "{{ vuio_conf_dir }}/admin.token"
+vuio_log_dir: "{{ vuio_app_dir }}/log"
+vuio_vuio_log: "{{ vuio_log_dir }}/vuio.log"
 
 vuio_user: vuio
 vuio_uid: 3126
@@ -53,6 +55,10 @@ vuio_directories:
     group: "{{ vuio_group }}"
     mode: "0750"
   - path: "{{ vuio_data_dir }}"
+    owner: "{{ vuio_user }}"
+    group: "{{ vuio_group }}"
+    mode: "0750"
+  - path: "{{ vuio_log_dir }}"
     owner: "{{ vuio_user }}"
     group: "{{ vuio_group }}"
     mode: "0750"
