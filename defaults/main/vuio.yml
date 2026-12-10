@@ -6,7 +6,6 @@ want_vuio: no
 vuio_app_name: vuio
 vuio_app_dir: "/app/{{ vuio_app_name }}"
 
-# vuio_server_name: "VUIO {{ ansible_facts.hostname }}"
 vuio_service_name: "{{ vuio_app_name }}"
 
 vuio_conf_dir: "{{ vuio_app_dir }}/conf"
@@ -19,6 +18,7 @@ vuio_database: "{{ vuio_data_dir }}/media.redb"
 vuio_admin_token_file: "{{ vuio_conf_dir }}/admin.token"
 vuio_log_dir: "{{ vuio_app_dir }}/log"
 vuio_vuio_log: "{{ vuio_log_dir }}/vuio.log"
+
 
 vuio_user: vuio
 vuio_uid: 3126
@@ -72,6 +72,7 @@ vuio_github_download_vuio_url: "{{ vuio_github_download_vuio_base_url }}/{{ vuio
 
 
 vuio_systemd_service_file: "{{ systemd_system_dir }}/{{ vuio_service_name }}.service"
+
 
 vuio_conf_audio_extensions:
   - mp3
